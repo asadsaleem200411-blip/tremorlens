@@ -28,10 +28,9 @@ app = FastAPI(title="TremorLens API", version="1.0.0", description="Read-only AP
 # for laptop/mobile development. For a public deployment, set CORS_ORIGINS on
 # the backend to the exact frontend origin(s), comma-separated, e.g.
 # CORS_ORIGINS=https://your-dashboard.example.com
-_default_origins = "http://localhost:5173,http://127.0.0.1:5173"
 _allowed_origins = [
     origin.strip().rstrip("/")
-    for origin in os.getenv("CORS_ORIGINS", _default_origins).split(",")
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if origin.strip()
 ]
 _LOCAL_ORIGIN_REGEX = (
@@ -75,6 +74,23 @@ def clean(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             return value.item()
         return value
     return [{k: convert(v) for k, v in row.items()} for row in rows]
+
+
+def _build_event_filters(
+    year_from: int,
+    year_to: int,
+    min_magnitude: float,
+    max_magnitude: float,
+    region: str,
+) -> tuple[dict[str, Any], list[str]]:
+    params = {"year_from": year_from, "year_to": year_to, "min_mag": min_magnitude, "max_mag": max_magnitude}
+    where = ["event_time >= make_date(:year_from,1,1)", "event_time < make_date(:year_to + 1,1,1)", "magnitude BETWEEN :min_mag AND :max_mag"]
+    if REGIONS[region]:
+        params.update(REGIONS[region])
+        where.extend(["latitude BETWEEN :lat_min AND :lat_max", "longitude BETWEEN :lon_min AND :lon_max"])
+    return params, where
+
+
 @app.get("/api/health")
 def health():
     try:
@@ -121,12 +137,8 @@ def events(
         raise HTTPException(422, "year_from must be less than or equal to year_to")
     if region not in REGIONS:
         raise HTTPException(422, "Unknown region")
-    params: dict[str, Any] = {"year_from": year_from, "year_to": year_to, "min_mag": min_magnitude, "max_mag": max_magnitude, "limit": limit}
-    where = ["event_time >= make_date(:year_from,1,1)", "event_time < make_date(:year_to + 1,1,1)", "magnitude BETWEEN :min_mag AND :max_mag"]
-    bounds = REGIONS[region]
-    if bounds:
-        params.update(bounds)
-        where += ["latitude BETWEEN :lat_min AND :lat_max", "longitude BETWEEN :lon_min AND :lon_max"]
+    params, where = _build_event_filters(year_from, year_to, min_magnitude, max_magnitude, region)
+    params["limit"] = limit
     sql = f"SELECT event_id,event_time,latitude,longitude,depth_km,magnitude,mag_type,place,source FROM events_clean WHERE {' AND '.join(where)} ORDER BY event_time DESC LIMIT :limit"
     return clean(fetch_all(sql, params))
 @app.get("/api/events/paged")
@@ -147,26 +159,8 @@ def events_paged(
     if region not in REGIONS:
         raise HTTPException(422, "Unknown region")
 
-    params: dict[str, Any] = {
-        "year_from": year_from,
-        "year_to": year_to,
-        "min_mag": min_magnitude,
-        "max_mag": max_magnitude,
-        "limit": limit,
-        "offset": offset,
-    }
-    where = [
-        "event_time >= make_date(:year_from,1,1)",
-        "event_time < make_date(:year_to + 1,1,1)",
-        "magnitude BETWEEN :min_mag AND :max_mag",
-    ]
-    bounds = REGIONS[region]
-    if bounds:
-        params.update(bounds)
-        where += [
-            "latitude BETWEEN :lat_min AND :lat_max",
-            "longitude BETWEEN :lon_min AND :lon_max",
-        ]
+    params, where = _build_event_filters(year_from, year_to, min_magnitude, max_magnitude, region)
+    params.update({"limit": limit, "offset": offset})
     where_sql = " AND ".join(where)
     count_rows = fetch_all(
         f"SELECT COUNT(*) AS total FROM events_clean WHERE {where_sql}",
