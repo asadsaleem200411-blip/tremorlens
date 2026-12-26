@@ -136,7 +136,8 @@ The exact contents may vary with the project version. This README describes the 
 
 ```bash
 git clone https://github.com/asadsaleem200411-blip/tremorlens.git
-cd tremorlens```
+cd tremorlens
+```
 
 Replace the placeholders with your actual repository URL and folder name.
 
