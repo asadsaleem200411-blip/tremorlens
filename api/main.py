@@ -222,24 +222,43 @@ def quality_summary():
       "yearly_match_rates": clean(rates)}
 @app.get("/api/compare/summary")
 def compare_summary():
+    stats_rows = fetch_all("""SELECT
+      COUNT(*) AS matched_count,
+      AVG(e.magnitude-u.magnitude) AS mean_magnitude_difference,
+      percentile_cont(0.5) WITHIN GROUP (ORDER BY e.magnitude-u.magnitude) AS median_magnitude_difference,
+      AVG(CASE WHEN ABS(e.magnitude-u.magnitude)<=0.1 THEN 1.0 ELSE 0.0 END) AS within_0_1,
+      AVG(CASE WHEN ABS(e.magnitude-u.magnitude)<=0.3 THEN 1.0 ELSE 0.0 END) AS within_0_3,
+      AVG(ABS(e.depth_km-u.depth_km)) FILTER (WHERE u.depth_km IS NOT NULL AND e.depth_km IS NOT NULL)
+        AS mean_absolute_depth_difference_km
+      FROM events_clean c JOIN usgs_events u ON u.event_id=c.matched_usgs_id
+      JOIN emsc_events e ON e.event_id=c.matched_emsc_id WHERE c.source='both'
+      AND u.magnitude IS NOT NULL AND e.magnitude IS NOT NULL""")
+    stats = stats_rows[0]
+
+    # Keep the chart payload bounded and deterministic. Headline statistics
+    # above are calculated over the full matched catalog, not this sample.
     rows = fetch_all("""SELECT u.magnitude AS mag_usgs,e.magnitude AS mag_emsc,
       u.depth_km AS depth_usgs,e.depth_km AS depth_emsc
       FROM events_clean c JOIN usgs_events u ON u.event_id=c.matched_usgs_id
       JOIN emsc_events e ON e.event_id=c.matched_emsc_id WHERE c.source='both'
-      AND u.magnitude IS NOT NULL AND e.magnitude IS NOT NULL LIMIT 50000""")
-    n = len(rows)
+      AND u.magnitude IS NOT NULL AND e.magnitude IS NOT NULL
+      ORDER BY u.event_time DESC, c.matched_usgs_id LIMIT 50000""")
+    sample_size = len(rows)
     diffs = [float(x["mag_emsc"])-float(x["mag_usgs"]) for x in rows]
-    abs_depth = [abs(float(x["depth_emsc"])-float(x["depth_usgs"])) for x in rows if x["depth_emsc"] is not None and x["depth_usgs"] is not None]
-    diffs_sorted = sorted(diffs)
-    median = (diffs_sorted[(n-1)//2] + diffs_sorted[n//2]) / 2 if n else None
-    mean = sum(diffs)/n if n else None
-    return {"matched_count": n, "mean_magnitude_difference": mean, "median_magnitude_difference": median,
-      "within_0_1": sum(abs(x)<=0.1 for x in diffs)/n if n else None,
-      "within_0_3": sum(abs(x)<=0.3 for x in diffs)/n if n else None,
-      "mean_absolute_depth_difference_km": sum(abs_depth)/len(abs_depth) if abs_depth else None,
-      "magnitude_differences": diffs[::max(1,n//2000)],
-      "magnitude_pairs": [{"usgs": float(x["mag_usgs"]), "emsc": float(x["mag_emsc"])} for x in rows[::max(1,n//1800)]],
-      "depth_pairs": [{"usgs": float(x["depth_usgs"]), "emsc": float(x["depth_emsc"])} for x in rows if x["depth_usgs"] is not None and x["depth_emsc"] is not None][::max(1,len(abs_depth)//1800)]}
+    depth_pairs = [{"usgs": float(x["depth_usgs"]), "emsc": float(x["depth_emsc"])} for x in rows if x["depth_usgs"] is not None and x["depth_emsc"] is not None]
+
+    def optional_float(value: Any) -> float | None:
+        return float(value) if value is not None else None
+
+    return {"matched_count": int(stats["matched_count"] or 0),
+      "mean_magnitude_difference": optional_float(stats["mean_magnitude_difference"]),
+      "median_magnitude_difference": optional_float(stats["median_magnitude_difference"]),
+      "within_0_1": optional_float(stats["within_0_1"]),
+      "within_0_3": optional_float(stats["within_0_3"]),
+      "mean_absolute_depth_difference_km": optional_float(stats["mean_absolute_depth_difference_km"]),
+      "magnitude_differences": diffs[::max(1,sample_size//2000)],
+      "magnitude_pairs": [{"usgs": float(x["mag_usgs"]), "emsc": float(x["mag_emsc"])} for x in rows[::max(1,sample_size//1800)]],
+      "depth_pairs": depth_pairs[::max(1,len(depth_pairs)//1800)]}
 @app.get("/api/aftershocks/mainshocks")
 def mainshocks():
     return clean(fetch_all("SELECT event_id,event_time,latitude,longitude,depth_km,magnitude,mag_type,place FROM usgs_events WHERE magnitude>=7.5 ORDER BY magnitude DESC LIMIT 60"))
