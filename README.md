@@ -135,7 +135,7 @@ The exact contents may vary with the project version. This README describes the 
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/asadsaleem200411-blip/tremorlens.git
 cd <YOUR_PROJECT_FOLDER>
 ```
 
