@@ -1,16 +1,14 @@
-import os
 from pathlib import Path
-from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
+
+from etl.settings import Settings
 
 # Resolve paths
 BASE_DIR = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 
-# Load DATABASE_URL from .env using python-dotenv
-load_dotenv(dotenv_path=BASE_DIR / ".env")
-
-DATABASE_URL = os.getenv("DATABASE_URL")
+# Load DATABASE_URL with pydantic-settings
+DATABASE_URL = Settings().database_url
 
 # Fix potential legacy postgres:// protocol for SQLAlchemy compatibility
 if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
@@ -27,7 +25,7 @@ def get_engine():
     """
     global engine
     if engine is None:
-        db_url = os.getenv("DATABASE_URL")
+        db_url = Settings().database_url
         if not db_url:
             raise ValueError(
                 "DATABASE_URL is not configured. Please ensure it is defined in your .env file."
