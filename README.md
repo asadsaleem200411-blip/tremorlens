@@ -139,7 +139,6 @@ git clone https://github.com/asadsaleem200411-blip/tremorlens.git
 cd tremorlens
 ```
 
-Replace the placeholders with your actual repository URL and folder name.
 
 ### 2. Create and activate a Python virtual environment
 
