@@ -135,6 +135,8 @@ def events(
 ):
     if year_from > year_to:
         raise HTTPException(422, "year_from must be less than or equal to year_to")
+    if min_magnitude > max_magnitude:
+        raise HTTPException(422, "min_magnitude must be less than or equal to max_magnitude")
     if region not in REGIONS:
         raise HTTPException(422, "Unknown region")
     params, where = _build_event_filters(year_from, year_to, min_magnitude, max_magnitude, region)
