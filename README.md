@@ -135,11 +135,10 @@ The exact contents may vary with the project version. This README describes the 
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd <YOUR_PROJECT_FOLDER>
+git clone https://github.com/asadsaleem200411-blip/tremorlens.git
+cd tremorlens
 ```
 
-Replace the placeholders with your actual repository URL and folder name.
 
 ### 2. Create and activate a Python virtual environment
 
