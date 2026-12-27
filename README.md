@@ -25,6 +25,12 @@ TremorLens combines a React web interface with a FastAPI backend and a PostgreSQ
 - [Production Deployment](#production-deployment)
 - [Git and Security](#git-and-security)
 
+## Dataset Choice and EDA Goals
+
+We use two independent earthquake catalogues, USGS and EMSC, so we can check data quality and compare measurements of the same events.
+
+Our EDA looks at catalogue coverage over time, magnitude and depth distributions, differences between the two catalogues, aftershock decay, and seismic activity around Pakistan.
+
 ## Overview
 
 TremorLens works with earthquake catalogue data from:
