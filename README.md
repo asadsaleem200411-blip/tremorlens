@@ -277,6 +277,30 @@ The API expects the following existing PostgreSQL tables:
 
 The API does **not** create these tables, run ETL jobs, or write data to the database. Keep using the project's existing ETL and ingestion/reconciliation scripts separately. Do not run schema migrations or destructive SQL just to add the React interface.
 
+### ETL viva demo
+
+Use this walkthrough to demonstrate extraction, transformation, validation, and loading for a small date range. From the repository root, activate a Python environment with the ETL dependencies installed and make sure the local `.env` contains a working `DATABASE_URL`. The PostgreSQL database must already have the ETL tables listed above.
+
+Run USGS and EMSC ingestion for the same inclusive date range, then reconcile the records:
+
+```powershell
+python -m etl.usgs --start 2026-01-01 --end 2026-01-31
+python -m etl.emsc --start 2026-01-01 --end 2026-01-31
+python -m etl.reconcile --start 2026-01-01 --end 2026-01-31 --report-path reports/quality_report.csv
+```
+
+The USGS and EMSC commands log fetched, loaded, and rejected totals and record each run in `ingest_runs`. To show the latest ingestion counts in PostgreSQL:
+
+```sql
+SELECT source, rows_fetched, rows_loaded, rows_rejected, status
+FROM ingest_runs
+ORDER BY started_at DESC
+LIMIT 2;
+```
+
+For the viva, explain the row counts and inspect `rejected_records` if you need to show why a record failed validation. The reconciliation command writes its quality report to `reports/quality_report.csv`; open that file to show the generated output.
+
+
 ## Production Deployment
 
 The frontend and backend can be deployed separately or served through one domain using a reverse proxy.
