@@ -31,6 +31,19 @@ We use two independent earthquake catalogues, USGS and EMSC, so we can check dat
 
 Our EDA looks at catalogue coverage over time, magnitude and depth distributions, differences between the two catalogues, aftershock decay, and seismic activity around Pakistan.
 
+## EDA evidence
+
+These existing notebooks and report files provide direct routes to the analysis and its findings:
+
+- [EDA notebook, part 1](eda/tremorlens_eda_part1.ipynb) — explore catalogue coverage, magnitude and depth distributions, and the initial USGS/EMSC comparisons.
+- [EDA notebook, part 2](eda/tremorlens_eda_part2.ipynb) — review the follow-up comparisons, regional analysis, aftershock results, and conclusions.
+- [Pakistan earthquakes by year](eda/pakistan_by_year.py) — see how the yearly event counts answer the Pakistan activity question.
+- [Catalogue magnitude difference summary](reports/magnitude_diff_summary.csv) — inspect the distribution and summary of magnitude differences between catalogues.
+- [Threshold study summary](reports/threshold_study_summary.csv) and [threshold study by year](reports/threshold_study_per_year.csv) — compare candidate thresholds and how the results vary over time.
+- [Closest-distance histogram data](reports/closest_distance_hist.csv) and [large-event distance data](reports/large_event_distance.csv) — inspect the event-pair distance evidence used in the reconciliation study.
+- [Data quality report](reports/quality_report.csv) — review the ETL/reconciliation quality checks and issues.
+- [EDA figures](reports/figures/) — browse the saved plots for catalogue coverage, depth and magnitude comparisons, regional activity, and aftershock analysis.
+
 ## Overview
 
 TremorLens works with earthquake catalogue data from:
