@@ -300,6 +300,19 @@ LIMIT 2;
 
 For the viva, explain the row counts and inspect `rejected_records` if you need to show why a record failed validation. The reconciliation command writes its quality report to `reports/quality_report.csv`; open that file to show the generated output.
 
+### Inspect rejected records
+
+Use this read-only query to review the 10 most recent records rejected during ETL validation:
+
+```sql
+SELECT rejected_at, source, error_message, raw_payload
+FROM rejected_records
+ORDER BY rejected_at DESC
+LIMIT 10;
+```
+
+`error_message` contains Pydantic's validation details, including the field and constraint that failed. Compare it with `raw_payload` to see the original value returned by the source, then check the corresponding validator in `etl/usgs.py` or `etl/emsc.py`. For example, a latitude outside -90 to 90 or a depth outside the accepted range will be rejected.
+
 
 ## Production Deployment
 
